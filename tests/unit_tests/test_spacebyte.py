@@ -43,32 +43,45 @@ def _text_batch(B: int, S: int, seed: int = 0) -> torch.Tensor:
     return torch.tensor(rows)
 
 
-def _dense_blocks(num: torch.Tensor, idx: torch.Tensor) -> torch.Tensor:
-    """[B, 1, nq, nk] ordered block lists -> dense bool block grid."""
-    nk = idx.shape[-1]
-    keep = torch.arange(nk)[None, None, None] < num[..., None]
-    dense = torch.zeros(*idx.shape[:-1], nk + 1, dtype=torch.bool)
-    dense.scatter_(-1, torch.where(keep, idx.long(), nk), True)
-    return dense[..., :nk]
+_BLOCK_LISTS = (
+    "kv_num_blocks",
+    "kv_indices",
+    "full_kv_num_blocks",
+    "full_kv_indices",
+    "q_num_blocks",  # the q_* lists drive the backward pass
+    "q_indices",
+    "full_q_num_blocks",
+    "full_q_indices",
+)
 
 
-@pytest.mark.parametrize("S", [512, 700])
-@pytest.mark.parametrize("window", [None, 64, 200, 256])
-def test_block_mask_matches_create_block_mask(S, window):
+def _assert_same_block_mask(ours, ref):
+    """Everything the compiled flex kernel reads from a BlockMask must be identical,
+    tensor for tensor, to what torch's own create_block_mask builds from the same
+    mask_mod. Then the kernel cannot behave differently for the two."""
+    assert ours.seq_lengths == ref.seq_lengths
+    assert tuple(ours.BLOCK_SIZE) == tuple(ref.BLOCK_SIZE)
+    for name in _BLOCK_LISTS:
+        a, b = getattr(ours, name), getattr(ref, name)
+        assert a.dtype == b.dtype and a.shape == b.shape, name
+        assert torch.equal(a, b), name
+
+
+@pytest.mark.parametrize("S", [512, 700, 1664])
+@pytest.mark.parametrize("window", [None, 64, 200, 256, 512])
+def test_block_mask_identical_to_create_block_mask(S, window):
     tokens = _text_batch(3, S, seed=S)
-    doc = document_ids(tokens, EOS)
-    ours = build_block_mask(doc, window)
+    ours = build_block_mask(document_ids(tokens, EOS), window)
     ref = create_block_mask(ours.mask_mod, 3, None, S, S, device="cpu")
-    for a, b in (
-        ("kv_num_blocks", "kv_indices"),
-        ("full_kv_num_blocks", "full_kv_indices"),
-        ("q_num_blocks", "q_indices"),  # used by the backward pass
-        ("full_q_num_blocks", "full_q_indices"),
-    ):
-        assert torch.equal(
-            _dense_blocks(getattr(ours, a), getattr(ours, b)),
-            _dense_blocks(getattr(ref, a), getattr(ref, b)),
-        ), a
+    _assert_same_block_mask(ours, ref)
+
+
+def test_block_mask_single_document_has_full_blocks():
+    doc = torch.zeros(2, 1024, dtype=torch.int32)  # no EOS: plain causal
+    ours = build_block_mask(doc, None)
+    ref = create_block_mask(ours.mask_mod, 2, None, 1024, 1024, device="cpu")
+    assert ours.full_kv_num_blocks.sum() == 2 * 28  # 8 blocks -> 28 strictly-lower pairs
+    _assert_same_block_mask(ours, ref)
 
 
 def test_block_mask_with_padding_slots():
@@ -76,14 +89,27 @@ def test_block_mask_with_padding_slots():
     doc = torch.tensor([[0] * 150 + [1] * 50 + list(range(600, 700))], dtype=torch.int32)
     ours = build_block_mask(doc, None)
     ref = create_block_mask(ours.mask_mod, 1, None, 300, 300, device="cpu")
-    assert torch.equal(
-        _dense_blocks(ours.kv_num_blocks, ours.kv_indices),
-        _dense_blocks(ref.kv_num_blocks, ref.kv_indices),
-    )
+    _assert_same_block_mask(ours, ref)
     q = torch.arange(300)[:, None]
     kv = torch.arange(300)[None, :]
     dense = ours.mask_mod(torch.tensor(0), torch.tensor(0), q, kv)
     assert dense[250].sum() == 1 and dense[250, 250]
+
+
+def test_block_masks_of_a_real_plan():
+    # the masks the model actually uses: windowed bytes + packed words with padding
+    tokens = _text_batch(2, 1024, seed=5)
+    plan = build_plan(
+        tokens,
+        eos_id=EOS,
+        boundaries=[None, "spacebyte_utf8", "sentence_punct"],
+        max_lens=[None, 300, 150],
+        windows=[128, None, None],
+    )
+    assert (plan["n_units"][1] < 300).all() and (plan["n_units"][2] < 150).all()
+    for mask in plan["masks"]:
+        L = mask.seq_lengths[0]
+        _assert_same_block_mask(mask, create_block_mask(mask.mask_mod, 2, None, L, L, device="cpu"))
 
 
 @pytest.mark.parametrize("rule", ["spacebyte_utf8", "ascii_nonalnum"])

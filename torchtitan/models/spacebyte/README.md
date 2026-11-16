@@ -170,6 +170,28 @@ and steps, both runs then see the same text and take the same time.
 At 24 rows: baseline 332 kB/s at 85 GB peak, `spacebyte_360m` 329 kB/s (0.99×) at
 66 GB peak.
 
+In the real trainer (8 x L40S on node n132, FSDP, `local_batch_size` 8,
+`global_batch_size` 768, 40 steps each, back to back in one job):
+
+| config | s / step | throughput per GPU | memory per GPU |
+|---|---|---|---|
+| `smollm2_360m_flex_en_bpe_baseline` | 18.2 | 10.8k tok/s = 50.1 kB/s | 20.9 GB |
+| `spacebyte_360m_flex_en` | 14.7 | 62.1 kB/s (1.24×) | 21.3 GB |
+
+Both steps cover the same text (1.573M tokens = 7.31 MB vs 7.27 MB).
+
+**Dataloader.** The text dataloader builds a `[max_contrastive_seqs, seq_len]`
+contrastive mask from Python lists for every row (384 rows by default). At 9472
+bytes per row that takes 233 ms per row, i.e. 41 kB/s per worker, and throttles
+the GPUs to a fraction of their speed; with `"max_contrastive_seqs": 0` on the
+source it takes 3 ms. The spacebyte configs set this (the model takes no
+contrastive inputs). Any new source added to a byte-level config needs it too.
+
+**Early loss.** Do not compare the two runs early in training. A BPE model starts
+from a token-unigram distribution that already encodes spelling (7.3 nats/token =
+1.58 nats/byte after 40 steps), while the byte model has to learn spelling first
+(2.60 nats/byte after the same 40 steps). Compare at the end of the run.
+
 `spacebyte_360m` is the smollm2_360m backbone unchanged, run on words instead of
 BPE tokens, with the 135m-sized block as byte encoder/decoder. Which split of
 compute between bytes and words gives the best loss is not something the paper's
