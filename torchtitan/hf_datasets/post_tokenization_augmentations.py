@@ -94,6 +94,28 @@ class StochasticWordTokenTagging:
         self.special_tokens = set(config.get("special_tokens", []))
         self.symmetric = config.get("symmetric", False)  # If True, use 50% of the time a 1-p tagging to mirror
         self.tag_n = config.get("tag_n", 1)
+        # Code-switch in fixed-length BLOCKS of words instead of rolling per word. block_len=L
+        # gives L words tagged, L words untagged, alternating -- so the code-switched segment
+        # length becomes an independent variable while the mixing ratio stays 50/50. block_len=1
+        # is strict word-by-word alternation. None (default) keeps the per-word Bernoulli roll.
+        #
+        # NOTE: this is unrelated to `tag_n` above, which is the vocab BLOCK MULTIPLIER
+        # (token_id % vocab_size + tag_n*vocab_size) used for 3xvocab setups, not a count.
+        self.block_len = config.get("block_len", None)
+        if self.block_len is not None:
+            self.block_len = int(self.block_len)
+            assert self.block_len >= 1, f"[{self.name}] block_len must be >= 1, got {self.block_len}"
+            assert self.prob_schedualer is None, (
+                f"[{self.name}] block_len is incompatible with prob_schedualer: the scheduler "
+                "would move prob off 0.5 mid-run and silently break the 50/50 alternation."
+            )
+            assert self.tag_prob.value == 0.5, (
+                f"[{self.name}] block_len assumes exactly 50/50 alternation, so prob must be 0.5 "
+                f"(got {self.tag_prob.value}). To vary the mixing ratio instead, leave block_len "
+                "unset and use prob."
+            )
+            # `symmetric` flips prob -> 1-prob, which is a no-op at 0.5. Left working but inert.
+            logger.info(f"[{self.name}] block mode: alternating {self.block_len}-word blocks (50/50).")
         if self.vocab_size is None:
             raise ValueError(f"[{self.name}] config must include 'vocab_size'")
             
@@ -147,17 +169,32 @@ class StochasticWordTokenTagging:
                 tag_prob = 1.0 - self.tag_prob.value  # Flip the probability to tag the opposite set of words
         shifted_tokens = []
         tag_current_word = False  # Tracks if the current word is being shifted
-        
+
+        # Block mode: which language a word belongs to is a deterministic function of its word
+        # index, not a coin flip. Both randomisations below are per-document and both matter --
+        # without `flip` every document would open in the same language, and without `phase`
+        # every document's block boundaries would align to its start. Either would confound
+        # language with position in the sequence.
+        block = self.block_len is not None
+        if block:
+            phase = random.randrange(self.block_len)
+            flip = random.random() < 0.5
+            word_idx = -1
+
         for i, token_id in enumerate(tokens):
             if token_id in self.special_tokens:
                 shifted_tokens.append(token_id)
                 continue
-                
-            # If we are at the very first token (index 0) OR we hit a space marker, 
+
+            # If we are at the very first token (index 0) OR we hit a space marker,
             # we have hit a new word. Roll the dice to decide this word's fate.
             if i == 0 or token_id in self.boundary_token_ids:
-                tag_current_word = random.random() < tag_prob
-                
+                if block:
+                    word_idx += 1
+                    tag_current_word = (((word_idx + phase) // self.block_len) % 2 == 1) != flip
+                else:
+                    tag_current_word = random.random() < tag_prob
+
             # Apply the shift based on the current state
             if tag_current_word:
                 shifted_tokens.append(token_id%self.vocab_size + self.tag_n*self.vocab_size)

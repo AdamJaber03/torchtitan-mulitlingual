@@ -1,0 +1,103 @@
+==> Opening a new Slurm session:
+================================
+Allocated on partition leshem.q:
+-   Max Duration:  12.00 hours
+-   #GPUs:         1 x pro_6000     
+-   RAM memory:    200.00 GB
+-   Job ID: 178922 (Job Name: hindi_dl)
+-   On node:       n145
+------------------------------------------
+Personal temporary local directory allocated: $TMPDIR=/local_data/178922_adamga/
+Your free local storage on your $TMPDIR is currently:  557G
+You can use variable name $TMPDIR in your session
+==========================================
+.
+=== node: n145.mcl11.weizmann.ac.il | start: Wed Jun 24 01:09:22 PM IDT 2026 ===
+=== staging: /local_data/178922_adamga/hindi_parquet_staging (local SSD) | HF_HOME: /home/adamga/leshemg/adamga/hf_home ===
+Listing parquet shards...
+Downloading first 178/364 shards (~80,000,000 docs) with 24 workers...
+[  1/178] train-00000-of-00013.parquet               585,457 docs  | cumulative 585,457 docs, 749 docs/s, 13.0 min
+[  2/178] train-00001-of-00013.parquet               583,008 docs  | cumulative 1,168,465 docs, 1,494 docs/s, 13.0 min
+[  3/178] train-00002-of-00013.parquet               576,387 docs  | cumulative 1,744,852 docs, 2,231 docs/s, 13.0 min
+[  4/178] train-00003-of-00013.parquet               507,641 docs  | cumulative 2,252,493 docs, 2,880 docs/s, 13.0 min
+[  5/178] train-00004-of-00013.parquet               568,436 docs  | cumulative 2,820,929 docs, 3,607 docs/s, 13.0 min
+[  6/178] train-00005-of-00013.parquet               563,574 docs  | cumulative 3,384,503 docs, 4,327 docs/s, 13.0 min
+[  7/178] train-00006-of-00013.parquet               556,994 docs  | cumulative 3,941,497 docs, 4,607 docs/s, 14.3 min
+[  8/178] train-00007-of-00013.parquet               576,474 docs  | cumulative 4,517,971 docs, 5,281 docs/s, 14.3 min
+[  9/178] train-00008-of-00013.parquet               587,445 docs  | cumulative 5,105,416 docs, 5,968 docs/s, 14.3 min
+[ 10/178] train-00009-of-00013.parquet               587,433 docs  | cumulative 5,692,849 docs, 6,654 docs/s, 14.3 min
+[ 11/178] train-00010-of-00013.parquet               587,430 docs  | cumulative 6,280,279 docs, 7,341 docs/s, 14.3 min
+[ 12/178] train-00011-of-00013.parquet               587,430 docs  | cumulative 6,867,709 docs, 8,027 docs/s, 14.3 min
+[ 13/178] train-00012-of-00013.parquet                78,324 docs  | cumulative 6,946,033 docs, 8,119 docs/s, 14.3 min
+[ 14/178] train-00000-of-00007.parquet               587,043 docs  | cumulative 7,533,076 docs, 8,251 docs/s, 15.2 min
+[ 15/178] train-00001-of-00007.parquet               586,036 docs  | cumulative 8,119,112 docs, 8,893 docs/s, 15.2 min
+[ 16/178] train-00002-of-00007.parquet               587,161 docs  | cumulative 8,706,273 docs, 9,536 docs/s, 15.2 min
+[ 17/178] train-00003-of-00007.parquet               527,834 docs  | cumulative 9,234,107 docs, 10,114 docs/s, 15.2 min
+[ 18/178] train-00004-of-00007.parquet               551,814 docs  | cumulative 9,785,921 docs, 10,718 docs/s, 15.2 min
+[ 19/178] train-00005-of-00007.parquet               566,688 docs  | cumulative 10,352,609 docs, 11,339 docs/s, 15.2 min
+[ 20/178] train-00006-of-00007.parquet               407,904 docs  | cumulative 10,760,513 docs, 11,786 docs/s, 15.2 min
+[ 21/178] train-00000-of-00009.parquet               583,975 docs  | cumulative 11,344,488 docs, 12,102 docs/s, 15.6 min
+[ 22/178] train-00001-of-00009.parquet               580,861 docs  | cumulative 11,925,349 docs, 12,721 docs/s, 15.6 min
+[ 23/178] train-00002-of-00009.parquet               587,270 docs  | cumulative 12,512,619 docs, 13,348 docs/s, 15.6 min
+[ 24/178] train-00003-of-00009.parquet               583,006 docs  | cumulative 13,095,625 docs, 13,970 docs/s, 15.6 min
+[ 25/178] train-00004-of-00009.parquet               587,154 docs  | cumulative 13,682,779 docs, 14,596 docs/s, 15.6 min
+[ 26/178] train-00005-of-00009.parquet               584,051 docs  | cumulative 14,266,830 docs, 15,219 docs/s, 15.6 min
+[ 27/178] train-00006-of-00009.parquet               579,775 docs  | cumulative 14,846,605 docs, 15,838 docs/s, 15.6 min
+[ 28/178] train-00007-of-00009.parquet               525,768 docs  | cumulative 15,372,373 docs, 16,399 docs/s, 15.6 min
+[ 29/178] train-00008-of-00009.parquet               201,041 docs  | cumulative 15,573,414 docs, 16,613 docs/s, 15.6 min
+[ 30/178] train-00000-of-00005.parquet               557,488 docs  | cumulative 16,130,902 docs, 17,208 docs/s, 15.6 min
+[ 31/178] train-00001-of-00005.parquet               518,301 docs  | cumulative 16,649,203 docs, 17,761 docs/s, 15.6 min
+[ 32/178] train-00002-of-00005.parquet               516,805 docs  | cumulative 17,166,008 docs, 18,312 docs/s, 15.6 min
+[ 33/178] train-00003-of-00005.parquet               555,125 docs  | cumulative 17,721,133 docs, 18,904 docs/s, 15.6 min
+[ 34/178] train-00004-of-00005.parquet               333,072 docs  | cumulative 18,054,205 docs, 19,259 docs/s, 15.6 min
+[ 35/178] train-00000-of-00002.parquet               461,949 docs  | cumulative 18,516,154 docs, 19,752 docs/s, 15.6 min
+[ 36/178] train-00001-of-00002.parquet               326,106 docs  | cumulative 18,842,260 docs, 20,100 docs/s, 15.6 min
+[ 37/178] train-00000-of-00007.parquet               569,745 docs  | cumulative 19,412,005 docs, 20,708 docs/s, 15.6 min
+[ 38/178] train-00001-of-00007.parquet               569,734 docs  | cumulative 19,981,739 docs, 13,987 docs/s, 23.8 min
+[ 39/178] train-00002-of-00007.parquet               564,712 docs  | cumulative 20,546,451 docs, 14,382 docs/s, 23.8 min
+[ 40/178] train-00003-of-00007.parquet               563,935 docs  | cumulative 21,110,386 docs, 14,777 docs/s, 23.8 min
+[ 41/178] train-00004-of-00007.parquet               562,729 docs  | cumulative 21,673,115 docs, 13,609 docs/s, 26.5 min
+[ 42/178] train-00005-of-00007.parquet               526,077 docs  | cumulative 22,199,192 docs, 13,940 docs/s, 26.5 min
+[ 43/178] train-00006-of-00007.parquet               190,865 docs  | cumulative 22,390,057 docs, 14,060 docs/s, 26.5 min
+[ 44/178] train-00000-of-00002.parquet               530,809 docs  | cumulative 22,920,866 docs, 14,393 docs/s, 26.5 min
+[ 45/178] train-00001-of-00002.parquet               251,384 docs  | cumulative 23,172,250 docs, 14,551 docs/s, 26.5 min
+[ 46/178] train-00000-of-00007.parquet               560,580 docs  | cumulative 23,732,830 docs, 14,903 docs/s, 26.5 min
+[ 47/178] train-00001-of-00007.parquet               560,580 docs  | cumulative 24,293,410 docs, 15,255 docs/s, 26.5 min
+[ 48/178] train-00002-of-00007.parquet               560,566 docs  | cumulative 24,853,976 docs, 15,607 docs/s, 26.5 min
+[ 49/178] train-00003-of-00007.parquet               559,626 docs  | cumulative 25,413,602 docs, 14,208 docs/s, 29.8 min
+[ 50/178] train-00004-of-00007.parquet               542,259 docs  | cumulative 25,955,861 docs, 14,511 docs/s, 29.8 min
+[ 51/178] train-00005-of-00007.parquet               549,665 docs  | cumulative 26,505,526 docs, 14,819 docs/s, 29.8 min
+[ 52/178] train-00006-of-00007.parquet               144,392 docs  | cumulative 26,649,918 docs, 14,899 docs/s, 29.8 min
+[ 53/178] train-00000-of-00012.parquet               539,159 docs  | cumulative 27,189,077 docs, 15,201 docs/s, 29.8 min
+[ 54/178] train-00001-of-00012.parquet               544,046 docs  | cumulative 27,733,123 docs, 15,505 docs/s, 29.8 min
+[ 55/178] train-00002-of-00012.parquet               544,085 docs  | cumulative 28,277,208 docs, 15,809 docs/s, 29.8 min
+[ 56/178] train-00003-of-00012.parquet               557,388 docs  | cumulative 28,834,596 docs, 16,121 docs/s, 29.8 min
+[ 57/178] train-00004-of-00012.parquet               568,612 docs  | cumulative 29,403,208 docs, 16,439 docs/s, 29.8 min
+[ 58/178] train-00005-of-00012.parquet               558,578 docs  | cumulative 29,961,786 docs, 16,751 docs/s, 29.8 min
+[ 59/178] train-00006-of-00012.parquet               561,360 docs  | cumulative 30,523,146 docs, 17,065 docs/s, 29.8 min
+[ 60/178] train-00007-of-00012.parquet               565,102 docs  | cumulative 31,088,248 docs, 15,630 docs/s, 33.1 min
+[ 61/178] train-00008-of-00012.parquet               559,262 docs  | cumulative 31,647,510 docs, 15,911 docs/s, 33.1 min
+[ 62/178] train-00009-of-00012.parquet               550,304 docs  | cumulative 32,197,814 docs, 16,188 docs/s, 33.1 min
+[ 63/178] train-00010-of-00012.parquet               537,093 docs  | cumulative 32,734,907 docs, 16,458 docs/s, 33.1 min
+[ 64/178] train-00011-of-00012.parquet               149,245 docs  | cumulative 32,884,152 docs, 16,533 docs/s, 33.1 min
+[ 65/178] train-00000-of-00001.parquet               172,530 docs  | cumulative 33,056,682 docs, 16,620 docs/s, 33.1 min
+[ 66/178] train-00000-of-00006.parquet               554,731 docs  | cumulative 33,611,413 docs, 16,899 docs/s, 33.1 min
+[ 67/178] train-00001-of-00006.parquet               529,630 docs  | cumulative 34,141,043 docs, 17,165 docs/s, 33.1 min
+[ 68/178] train-00002-of-00006.parquet               549,691 docs  | cumulative 34,690,734 docs, 17,441 docs/s, 33.1 min
+[ 69/178] train-00003-of-00006.parquet               559,759 docs  | cumulative 35,250,493 docs, 17,723 docs/s, 33.1 min
+[ 70/178] train-00004-of-00006.parquet               560,760 docs  | cumulative 35,811,253 docs, 18,005 docs/s, 33.1 min
+[ 71/178] train-00005-of-00006.parquet               112,150 docs  | cumulative 35,923,403 docs, 18,061 docs/s, 33.1 min
+[ 72/178] train-00000-of-00010.parquet               521,724 docs  | cumulative 36,445,127 docs, 18,324 docs/s, 33.1 min
+[ 73/178] train-00001-of-00010.parquet               548,618 docs  | cumulative 36,993,745 docs, 18,599 docs/s, 33.1 min
+[ 74/178] train-00002-of-00010.parquet               572,365 docs  | cumulative 37,566,110 docs, 18,887 docs/s, 33.1 min
+[ 75/178] train-00003-of-00010.parquet               566,015 docs  | cumulative 38,132,125 docs, 19,172 docs/s, 33.1 min
+[ 76/178] train-00004-of-00010.parquet               564,123 docs  | cumulative 38,696,248 docs, 19,455 docs/s, 33.1 min
+[ 77/178] train-00005-of-00010.parquet               569,855 docs  | cumulative 39,266,103 docs, 19,742 docs/s, 33.1 min
+[ 78/178] train-00006-of-00010.parquet               579,105 docs  | cumulative 39,845,208 docs, 20,033 docs/s, 33.1 min
+[ 79/178] train-00007-of-00010.parquet               579,105 docs  | cumulative 40,424,313 docs, 20,324 docs/s, 33.1 min
+[ 80/178] train-00008-of-00010.parquet               567,912 docs  | cumulative 40,992,225 docs, 20,610 docs/s, 33.1 min
+[ 81/178] train-00009-of-00010.parquet               367,418 docs  | cumulative 41,359,643 docs, 20,794 docs/s, 33.1 min
+[ 82/178] train-00000-of-00006.parquet               549,975 docs  | cumulative 41,909,618 docs, 21,071 docs/s, 33.1 min
+[ 83/178] train-00001-of-00006.parquet               553,469 docs  | cumulative 42,463,087 docs, 20,647 docs/s, 34.3 min
+[ 84/178] train-00002-of-00006.parquet               560,447 docs  | cumulative 43,023,534 docs, 11,769 docs/s, 60.9 min
+[ 85/178] train-00003-of-00006.parquet               559,214 docs  | cumulative 43,582,748 docs, 11,922 docs/s, 60.9 min

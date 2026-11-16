@@ -1,0 +1,189 @@
+I0601 22:04:43.331000 3793026 torch/distributed/run.py:737] Using nproc_per_node=8.
+W0601 22:04:43.331000 3793026 torch/distributed/run.py:852] 
+W0601 22:04:43.331000 3793026 torch/distributed/run.py:852] *****************************************
+W0601 22:04:43.331000 3793026 torch/distributed/run.py:852] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+W0601 22:04:43.331000 3793026 torch/distributed/run.py:852] *****************************************
+I0601 22:04:44.412000 3793026 torch/distributed/launcher/api.py:131] Using default numa options = None
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224] Starting elastic_operator with launch configs:
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   entrypoint               : torchtitan.train
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   min_nodes                : 1
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   max_nodes                : 1
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   nproc_per_node           : 8
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   run_id                   : 175636
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   rdzv_backend             : c10d
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   rdzv_endpoint            : n145:29500
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   rdzv_configs             : {'timeout': 900}
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   max_restarts             : 0
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   monitor_interval         : 0.1
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   log_dir                  : /local_data/175636_adamga/torchelastic_s9p0zm27
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   metrics_cfg              : {}
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   event_log_handler        : null
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   numa_options             : None
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   signals_to_handle        : SIGTERM,SIGINT,SIGHUP,SIGQUIT
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   duplicate_stdout_filters : []
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224]   duplicate_stderr_filters : []
+I0601 22:04:44.413000 3793026 torch/distributed/launcher/api.py:224] 
+I0601 22:04:44.422000 3793026 torch/distributed/elastic/agent/server/api.py:898] [default] starting workers for entrypoint: python3
+I0601 22:04:44.422000 3793026 torch/distributed/elastic/agent/server/api.py:693] [default] Rendezvous'ing worker group
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539] [default] Rendezvous complete for workers. Result:
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539]   restart_count=0
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539]   master_addr=n145.mcl11.weizmann.ac.il
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539]   master_port=44261
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539]   group_rank=0
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539]   group_world_size=1
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539]   local_ranks=[0, 1, 2, 3, 4, 5, 6, 7]
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539]   role_ranks=[0, 1, 2, 3, 4, 5, 6, 7]
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539]   global_ranks=[0, 1, 2, 3, 4, 5, 6, 7]
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539]   role_world_sizes=[8, 8, 8, 8, 8, 8, 8, 8]
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539]   global_world_sizes=[8, 8, 8, 8, 8, 8, 8, 8]
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539]   event_log_handler=null
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:539] 
+I0601 22:04:44.455000 3793026 torch/distributed/elastic/agent/server/api.py:701] [default] Starting worker group
+I0601 22:04:44.456000 3793026 torch/distributed/elastic/agent/server/local_elastic_agent.py:296] use_agent_store: True
+I0601 22:04:44.456000 3793026 torch/distributed/elastic/agent/server/local_elastic_agent.py:192] Environment variable 'TORCHELASTIC_ENABLE_FILE_TIMER' not found. Do not start FileTimerServer.
+I0601 22:04:44.456000 3793026 torch/distributed/elastic/agent/server/local_elastic_agent.py:236] Environment variable 'TORCHELASTIC_HEALTH_CHECK_PORT' not found. Do not start health check.
+wandb: [wandb.login()] Loaded credentials for https://api.wandb.ai from /home/adamga/.netrc.
+wandb: Currently logged in as: adam-gaber (adam-gaber-weizmann-institute-of-science) to https://api.wandb.ai. Use `wandb login --relogin` to force relogin
+wandb: setting up run fxl7bpbh
+wandb: Tracking run with wandb version 0.25.0
+wandb: Run data is saved locally in outputs/tb/20260601-2204/wandb/run-20260601_220458-fxl7bpbh
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run swift-sound-662
+wandb: ⭐️ View project at https://wandb.ai/adam-gaber-weizmann-institute-of-science/torchtitan
+wandb: 🚀 View run at https://wandb.ai/adam-gaber-weizmann-institute-of-science/torchtitan/runs/fxl7bpbh
+/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/_inductor/lowering.py:2156: UserWarning: Torchinductor does not support code generation for complex operators. Performance may be worse than eager.
+  warnings.warn(
+/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/_inductor/lowering.py:2156: UserWarning: Torchinductor does not support code generation for complex operators. Performance may be worse than eager.
+  warnings.warn(
+/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/_inductor/lowering.py:2156: UserWarning: Torchinductor does not support code generation for complex operators. Performance may be worse than eager.
+  warnings.warn(
+/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/_inductor/lowering.py:2156: UserWarning: Torchinductor does not support code generation for complex operators. Performance may be worse than eager.
+  warnings.warn(
+/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/_inductor/lowering.py:2156: UserWarning: Torchinductor does not support code generation for complex operators. Performance may be worse than eager.
+  warnings.warn(
+/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/_inductor/lowering.py:2156: UserWarning: Torchinductor does not support code generation for complex operators. Performance may be worse than eager.
+  warnings.warn(
+/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/_inductor/lowering.py:2156: UserWarning: Torchinductor does not support code generation for complex operators. Performance may be worse than eager.
+  warnings.warn(
+/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/_inductor/lowering.py:2156: UserWarning: Torchinductor does not support code generation for complex operators. Performance may be worse than eager.
+  warnings.warn(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/distributed/utils.py:399: UserWarning: Set timeout is now only supported for either nccl or gloo.
+  torch.distributed.distributed_c10d._set_pg_timeout(timeout, group)
+/home/adamga/torchtitan/torchtitan/distributed/utils.py:399: UserWarning: Set timeout is now only supported for either nccl or gloo.
+  torch.distributed.distributed_c10d._set_pg_timeout(timeout, group)
+/home/adamga/torchtitan/torchtitan/distributed/utils.py:399: UserWarning: Set timeout is now only supported for either nccl or gloo.
+  torch.distributed.distributed_c10d._set_pg_timeout(timeout, group)
+/home/adamga/torchtitan/torchtitan/distributed/utils.py:399: UserWarning: Set timeout is now only supported for either nccl or gloo.
+  torch.distributed.distributed_c10d._set_pg_timeout(timeout, group)
+/home/adamga/torchtitan/torchtitan/distributed/utils.py:399: UserWarning: Set timeout is now only supported for either nccl or gloo.
+  torch.distributed.distributed_c10d._set_pg_timeout(timeout, group)
+/home/adamga/torchtitan/torchtitan/distributed/utils.py:399: UserWarning: Set timeout is now only supported for either nccl or gloo.
+  torch.distributed.distributed_c10d._set_pg_timeout(timeout, group)
+/home/adamga/torchtitan/torchtitan/distributed/utils.py:399: UserWarning: Set timeout is now only supported for either nccl or gloo.
+  torch.distributed.distributed_c10d._set_pg_timeout(timeout, group)
+/home/adamga/torchtitan/torchtitan/distributed/utils.py:399: UserWarning: Set timeout is now only supported for either nccl or gloo.
+  torch.distributed.distributed_c10d._set_pg_timeout(timeout, group)
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:852: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+/home/adamga/torchtitan/torchtitan/trainer.py:866: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  local_contrastive_count = torch.tensor(
+srun: Job step aborted: Waiting up to 62 seconds for job step to finish.
+slurmstepd: error: *** STEP 175636.0 ON n145 CANCELLED AT 2026-06-01T22:10:54 ***
+slurmstepd: error: *** JOB 175636 ON n145 CANCELLED AT 2026-06-01T22:10:54 ***
+W0601 22:10:54.281000 3793026 torch/distributed/elastic/agent/server/api.py:739] Received 15 death signal, shutting down workers
+W0601 22:10:54.283000 3793026 torch/distributed/elastic/multiprocessing/api.py:1010] Sending process 3793112 closing signal SIGTERM
+W0601 22:10:54.284000 3793026 torch/distributed/elastic/multiprocessing/api.py:1010] Sending process 3793113 closing signal SIGTERM
+W0601 22:10:54.285000 3793026 torch/distributed/elastic/multiprocessing/api.py:1010] Sending process 3793114 closing signal SIGTERM
+W0601 22:10:54.294000 3793026 torch/distributed/elastic/multiprocessing/api.py:1010] Sending process 3793115 closing signal SIGTERM
+W0601 22:10:54.299000 3793026 torch/distributed/elastic/multiprocessing/api.py:1010] Sending process 3793116 closing signal SIGTERM
+W0601 22:10:54.300000 3793026 torch/distributed/elastic/multiprocessing/api.py:1010] Sending process 3793117 closing signal SIGTERM
+W0601 22:10:54.313000 3793026 torch/distributed/elastic/multiprocessing/api.py:1010] Sending process 3793118 closing signal SIGTERM
+W0601 22:10:54.315000 3793026 torch/distributed/elastic/multiprocessing/api.py:1010] Sending process 3793119 closing signal SIGTERM
+Traceback (most recent call last):
+  File "/home/adamga/torchtitan/.venv/bin/torchrun", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 362, in wrapper
+    return f(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^
+  File "/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/distributed/run.py", line 991, in main
+    run(args)
+  File "/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/distributed/run.py", line 982, in run
+    elastic_launch(
+  File "/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 170, in __call__
+    return launch_agent(self._config, self._entrypoint, list(args))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 308, in launch_agent
+    result = agent.run()
+             ^^^^^^^^^^^
+  File "/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/distributed/elastic/metrics/api.py", line 134, in wrapper
+    result = f(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^
+  File "/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/distributed/elastic/agent/server/api.py", line 731, in run
+    result = self._invoke_run(role)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/distributed/elastic/agent/server/api.py", line 908, in _invoke_run
+    time.sleep(monitor_interval)
+  File "/home/adamga/torchtitan/.venv/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/api.py", line 86, in _terminate_process_handler
+    raise SignalException(f"Process {os.getpid()} got signal: {sigval}", sigval=sigval)
+torch.distributed.elastic.multiprocessing.api.SignalException: Process 3793026 got signal: 15

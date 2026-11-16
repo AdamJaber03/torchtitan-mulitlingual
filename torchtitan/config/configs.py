@@ -51,6 +51,24 @@ class TrainingConfig:
     so the reset covers both.
     """
 
+    active_forgetting_start_step: int | None = None
+    """
+    First step at which active forgetting fires. Resets are suppressed before this step, so the
+    embeddings get an uninterrupted warmup phase. None means "no delay" (resets start at the first
+    multiple of `active_forgetting_interval`). Ignored when `active_forgetting_interval` is None.
+    """
+
+    active_forgetting_stop_step: int | None = None
+    """
+    Last step at which active forgetting fires. Resets happen at every multiple of
+    `active_forgetting_interval` up to and including this step; afterwards the embeddings are left
+    alone so the run has a reset-free tail to converge in. None disables the cutoff (resets run for
+    the whole run). Ignored when `active_forgetting_interval` is None.
+
+    Together with `active_forgetting_start_step` this forms an inclusive window: resets fire at
+    multiples of the interval `s` with `start_step <= s <= stop_step`.
+    """
+
     enable_cpu_offload: bool = False
     """
     Whether to apply CPU offloading of parameters, gradients, and optimizer states in FSDP

@@ -17,6 +17,7 @@ import torch
 import torch.distributed.checkpoint.stateful
 import tyro
 from torch.distributed.elastic.multiprocessing.errors import record
+from torch.distributed.fsdp import FSDPModule
 
 from torchtitan.components.checkpoint import CheckpointManager
 from torchtitan.components.dataloader import BaseDataLoader, DataloaderExhaustedError
@@ -971,14 +972,41 @@ class Trainer(torch.distributed.checkpoint.stateful.Stateful, Configurable):
             extra_metrics=extra_metrics,
         )
 
-    def _maybe_active_forget(self) -> None:
+    def _maybe_active_forget(self, resuming: bool = False) -> None:
         """Active forgetting (arXiv:2410.16168 / Chen et al. 2023): every
         `training.active_forgetting_interval` steps, reinitialize the token embeddings and reset
         their optimizer (Adam) state. The transformer body and the LR schedule are left untouched.
-        Skipped on the final step so the converged model is not perturbed."""
+        Skipped on the final step so the converged model is not perturbed, and outside the
+        inclusive [`training.active_forgetting_start_step`, `training.active_forgetting_stop_step`]
+        window when either is set.
+
+        `resuming=True` is the post-checkpoint-load catch-up call: the step-N checkpoint is written
+        before the step-N reset, so a resume landing on a reset step must re-apply it here."""
         k = self.config.training.active_forgetting_interval
-        if not k or self.step % k != 0 or self.step == self.config.training.steps:
+        if not k or self.step == 0 or self.step % k != 0:
             return
+        if self.step == self.config.training.steps:
+            return
+        start = self.config.training.active_forgetting_start_step
+        if start is not None and self.step < start:
+            return
+        stop = self.config.training.active_forgetting_stop_step
+        if stop is not None and self.step > stop:
+            return
+
+        # FSDP2 leaves a param group unsharded after a forward when it was built with
+        # reshard_after_forward=False -- which llama3's parallelize.py does for the
+        # [norm, output] group, and `output.weight` is the tied embedding. In training the
+        # post-backward reshards it, but Validator.validate() is @torch.no_grad() and runs no
+        # backward, so on validation steps we arrive here with the embedding still unsharded.
+        # Writing to an unsharded parameter targets the transient all-gather buffer (and is a
+        # different tensor object than the one the optimizer keys its state on), so the next
+        # post-backward reshard silently discards the whole reset. Reshard first so the reinit
+        # lands in the persistent sharded storage.
+        for mp in self.model_parts:
+            for module in mp.modules():
+                if isinstance(module, FSDPModule):
+                    module.reshard()
 
         emb_params = set()
         with torch.no_grad():
@@ -999,6 +1027,7 @@ class Trainer(torch.distributed.checkpoint.stateful.Stateful, Configurable):
         logger.info(
             f"[active-forgetting] reinitialized {len(emb_params)} embedding tensor(s) and reset "
             f"their optimizer state at step {self.step} (interval={k})"
+            + (" [resume catch-up]" if resuming else "")
         )
 
     @record
@@ -1006,7 +1035,12 @@ class Trainer(torch.distributed.checkpoint.stateful.Stateful, Configurable):
         config = self.config
 
         self.checkpointer.load(step=config.checkpoint.load_step)
-        
+
+        # The step-N checkpoint is written *before* the step-N embedding reset (see the loop below),
+        # so resuming exactly on a reset step would drop it. Re-apply it here so a restarted run is
+        # equivalent to an uninterrupted one. No-op on a fresh run (step == 0).
+        self._maybe_active_forget(resuming=True)
+
         # Ensure stage is correct after a checkpoint load
         loaded_stage = self._get_stage_idx(self.step)
         if loaded_stage != self.stage_idx:

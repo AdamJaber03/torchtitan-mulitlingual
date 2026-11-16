@@ -503,6 +503,65 @@ llama3_configs = {
             scaling="llama",
         ),
     ),
+    "smollm2_360m_2xvocab_sameinit": Llama3Model.Config(
+        dim=960,
+        n_layers=32,
+        vocab_size=65536*2,    #*2 if tagging # User override (Standard is 49152)
+        enable_weight_tying=True,
+        en1en2_shared_embeddings_init=True,
+        layer=Llama3TransformerBlock.Config(
+            feed_forward=FeedForward.Config(
+                hidden_dim=compute_ffn_hidden_dim(
+                    960, multiple_of=256  # Omitting multiplier defaults to standard 8/3 -> 2560
+                )
+            ),
+            attention=GQAttention.Config(
+                n_heads=15,
+                n_kv_heads=5,         # 3:1 GQA Ratio
+                attn_backend="flex",  # Fast optimized kernel for packed variable seq_len inputs
+                attn_mask_type="block_causal",
+                rope_backend="complex",
+            ),
+        ),
+        rope=RoPE.Config(
+            dim=960 // 15,        # Head dim = 64
+            max_seq_len=2048,
+            theta=10000,         # SmolLM2 standard theta
+            backend="complex",
+            scaling="llama",
+        ),
+    ),
+    "smollm2_360m_contrastive_2xvocab_sameinit_notying": Llama3Model.Config(
+        dim=960,
+        n_layers=32,
+        vocab_size=65536*2,    #*2 if tagging # User override (Standard is 49152)
+        enable_weight_tying=False,
+        en1en2_shared_embeddings_init=True,
+        # enable_contrastive_alignment=True,
+        contrastive_proj_dim=512,
+        contrastive_target_layer=4,  # Apply contrastive alignment at this layer index (0-based) -1 is embeddings, 0 is first layer, etc.
+        layer=Llama3TransformerBlock.Config(
+            feed_forward=FeedForward.Config(
+                hidden_dim=compute_ffn_hidden_dim(
+                    960, multiple_of=256  # Omitting multiplier defaults to standard 8/3 -> 2560
+                )
+            ),
+            attention=GQAttention.Config(
+                n_heads=15,
+                n_kv_heads=5,         # 3:1 GQA Ratio
+                attn_backend="flex",  # Fast optimized kernel for packed variable seq_len inputs
+                attn_mask_type="block_causal",
+                rope_backend="complex",
+            ),
+        ),
+        rope=RoPE.Config(
+            dim=960 // 15,        # Head dim = 64
+            max_seq_len=2048,
+            theta=10000,         # SmolLM2 standard theta
+            backend="complex",
+            scaling="llama",
+        ),
+    ),
     "smollm2_360m_contrastive_2xvocab_id": Llama3Model.Config(
         dim=960,
         n_layers=32,
@@ -914,13 +973,208 @@ llama3_configs["smollm2_360m_tagged_hybrid_anchor_0.99"] = _dc.replace(
 # shared_dim_fraction: it picks WHICH pairs anchor, not how much of the dim they share. p08/p16/p32/p64
 # tie 8/16/32/64% of tokens. Pair with the matching smollm2_360m_flex_en1_en2_hybrid_anchor_fulltie_p*
 # Trainer configs in config_registry.py.
-for _tie_pct in (8, 16, 32, 64):
-    llama3_configs[f"smollm2_360m_tagged_hybrid_anchor_fulltie_p{_tie_pct:02d}"] = _dc.replace(
+def tie_pct_tag(pct: float | int) -> str:
+    """Flavor/folder suffix for a tie percentage: 0.1 -> "00_1", 2 -> "02", 64 -> "64".
+
+    Fractional percentages need this because "{:02d}" only accepts ints -- formatting 0.1 with
+    it raises ValueError at import time, which takes down the whole llama3 module (and with it
+    every config and every checkpoint-conversion script, not just the fulltie ones).
+    """
+    if float(pct).is_integer():
+        return f"{int(pct):02d}"
+    whole, frac = str(float(pct)).split(".")
+    return f"{int(whole):02d}_{frac}"
+
+
+for _tie_pct in (0.1, 0.5, 2, 4, 8, 16, 32, 64):
+    llama3_configs[f"smollm2_360m_tagged_hybrid_anchor_fulltie_p{tie_pct_tag(_tie_pct)}"] = _dc.replace(
         llama3_configs["smollm2_360m_2xvocab"],
         anchor_embedding_path=f"identity_shift:65536:{_tie_pct / 100}",
         anchor_shared_dim_fraction=0.999,  # near-full tie: keeps a 1-dim independent sliver per pair
         enable_weight_tying=True,
     )
+
+# Same fulltie mechanism, but the tied set is not an id prefix: it is exactly the 5,255 English
+# tokens the AR/EN anchor experiments use as anchors (built by
+# scripts/build_en1_en2_aranchor_map.py). A p-cut is a frequency cut -- ids track frequency rank
+# (Spearman +0.68) -- whereas these ids are scattered (259..65529, median 17718), so this arm ties
+# 8.0% of the vocabulary yet covers only ~47% of English tokens, versus 69% for the same-SIZE
+# prefix cut p08 and 50% for the coverage-matched p02. Comparing the three separates "how many
+# types are tied" from "how much running text is covered". It also makes the tied token set
+# identical to the AR/EN experiments', removing that confound when their KT scores are compared.
+llama3_configs["smollm2_360m_tagged_hybrid_anchor_fulltie_aranchors"] = _dc.replace(
+    llama3_configs["smollm2_360m_2xvocab"],
+    anchor_embedding_path="/home/adamga/leshemg/adamga/data/translations/en1_en2_aranchor_tie_map.json",
+    anchor_shared_dim_fraction=0.999,
+    enable_weight_tying=True,
+)
+
+# Arabic-side twin: ties the ARABIC half (the id_remap KEYS) of the same 1-to-1 translation pairs
+# whose ENGLISH half the arm above ties. Both tie 5,255 tokens, so the two are count-matched;
+# they are not coverage-matched (34.6% vs 47.0% of own-language document tokens), because Arabic
+# fragments into more tokens per word under the 65k_paired tokenizer.
+llama3_configs["smollm2_360m_tagged_hybrid_anchor_fulltie_aranchors_ar"] = _dc.replace(
+    llama3_configs["smollm2_360m_2xvocab"],
+    anchor_embedding_path="/home/adamga/leshemg/adamga/data/translations/ar1_ar2_aranchor_tie_map.json",
+    anchor_shared_dim_fraction=0.999,
+    enable_weight_tying=True,
+)
+
+
+# ---------------------------------------------------------------------------------------
+# Frozen off-the-shelf anchored embedding (Gemma-3-270m).
+#
+# emb(t) = concat(anchor(t), E[t]) where E is Gemma-3-270m's 640-dim input embedding, so the
+# model dim is 2*640 = 1280 with NO dimensionality reduction -- the pretrained vectors are used
+# verbatim. Matched AR/EN token pairs index the identical anchor row. Both tables are frozen.
+#
+# Block shape mirrors smollm2_360m: head_dim 1280/20 = 64 and the same RoPE theta, so the only
+# intended differences from the existing runs are the width, the vocabulary and the embedding.
+# 32 layers at width 1280 is ~1.8x the compute of the 360M baseline.
+#
+# vocab_size must equal the pruned tokenizer's size (scripts/prune_bpe_tokenizer.py). A stale
+# value fails loudly: HybridAnchorEmbedding checks the bundle's table shapes against the
+# configured vocab_size at init.
+_GEMMA_VOCAB = 108_320
+_FROZEN_ROOT = "/home/adamga/leshemg/adamga/data/frozen_anchor"
+
+llama3_configs["gemma1280_base"] = Llama3Model.Config(
+    dim=1280,
+    n_layers=32,
+    vocab_size=_GEMMA_VOCAB,
+    enable_weight_tying=True,
+    layer=Llama3TransformerBlock.Config(
+        feed_forward=FeedForward.Config(
+            hidden_dim=compute_ffn_hidden_dim(1280, multiple_of=256)  # 3584
+        ),
+        attention=GQAttention.Config(
+            n_heads=20,
+            n_kv_heads=5,  # 4:1 GQA
+            attn_backend="flex",
+            attn_mask_type="block_causal",
+            rope_backend="complex",
+        ),
+    ),
+    rope=RoPE.Config(
+        dim=1280 // 20,  # head dim 64, same as smollm2_360m
+        max_seq_len=2048,
+        theta=10000,
+        backend="complex",
+        scaling="llama",
+    ),
+)
+
+# Primary: frozen structured embedding, tied head + learnable softmax temperature (a frozen
+# tied head cannot otherwise correct its own logit scale).
+llama3_configs["gemma1280_frozen_anchor_tied"] = _dc.replace(
+    llama3_configs["gemma1280_base"],
+    anchor_embedding_path=f"{_FROZEN_ROOT}/bundle_anchor_tied",
+    pretrained_bundle_path=f"{_FROZEN_ROOT}/bundle_anchor_tied",
+    anchor_shared_dim_fraction=0.5,
+    freeze_tok_embeddings=True,
+    enable_weight_tying=True,
+    learnable_logit_scale=True,
+    cache_dense_embedding=True,
+    cache_embedding_dtype="bfloat16",
+)
+
+# Secondary: freeze only the input side, leave the LM head trainable and untied.
+llama3_configs["gemma1280_frozen_anchor_untied"] = _dc.replace(
+    llama3_configs["gemma1280_frozen_anchor_tied"],
+    anchor_embedding_path=f"{_FROZEN_ROOT}/bundle_anchor_untied",
+    pretrained_bundle_path=f"{_FROZEN_ROOT}/bundle_anchor_untied",
+    enable_weight_tying=False,
+    learnable_logit_scale=False,
+)
+
+# Control: anchor(t) = E[t] for EVERY token, i.e. emb = [E[t]; E[t]]. Same frozen pretrained
+# values, same doubled dim, but ZERO cross-lingual sharing -- isolates the AR<->EN tying from
+# both the pretrained init and the dim duplication. This is the primary comparison.
+llama3_configs["gemma1280_frozen_selfanchor_tied"] = _dc.replace(
+    llama3_configs["gemma1280_frozen_anchor_tied"],
+    anchor_embedding_path=f"{_FROZEN_ROOT}/bundle_self_tied",
+    pretrained_bundle_path=f"{_FROZEN_ROOT}/bundle_self_tied",
+)
+
+# Variant: unmatched Arabic tokens anchor on themselves instead of on the global English mean.
+# Worth having because ~46% of Arabic corpus mass has no dictionary entry, and under the
+# global-mean rule all of it shares one constant anchor row.
+llama3_configs["gemma1280_frozen_anchor_selfunmatched_tied"] = _dc.replace(
+    llama3_configs["gemma1280_frozen_anchor_tied"],
+    anchor_embedding_path=f"{_FROZEN_ROOT}/bundle_anchor_selfunmatched_tied",
+    pretrained_bundle_path=f"{_FROZEN_ROOT}/bundle_anchor_selfunmatched_tied",
+)
+
+# Control: identical group structure, but random init -- isolates "pretrained" from
+# "frozen + structured". pretrained_bundle_path=None keeps the bundle's groups and drops its
+# values. cache_dense_embedding stays on (still frozen, so still safe to cache).
+llama3_configs["gemma1280_frozen_anchor_random_tied"] = _dc.replace(
+    llama3_configs["gemma1280_frozen_anchor_tied"],
+    pretrained_bundle_path=None,
+)
+
+# Control: same structure and pretrained init, but TRAINABLE -- isolates "frozen" from
+# "structured + pretrained".
+llama3_configs["gemma1280_anchor_trainable_tied"] = _dc.replace(
+    llama3_configs["gemma1280_frozen_anchor_tied"],
+    freeze_tok_embeddings=False,
+    cache_dense_embedding=False,
+    learnable_logit_scale=False,
+)
+
+# Reference run: ordinary trainable embedding at the same width/tokenizer. Mandatory -- no
+# existing run shares this architecture or vocabulary, so nothing else is a valid comparison.
+llama3_configs["gemma1280_baseline_tied"] = llama3_configs["gemma1280_base"]
+
+
+# ---------------------------------------------------------------------------------------
+# Scale sweep (75M / 135M / 220M) for the en1_en2 / en_ar / en_TrAr knowledge-transfer arms.
+# Same block recipe as smollm2_360m (tied embeddings, flex block-causal attention, 3:1 GQA,
+# head dim 64, theta 10000, seq 2048) -- only width/depth/FFN change. FFN dims equal the 8/3
+# rule (compute_ffn_hidden_dim(dim, 256)) but are written out explicitly. Each scale has a
+# 1x vocab (65536, en_ar / en_TrAr) and a 2x vocab (131072, en1_en2) flavor.
+# Param counts (tied, 1x vocab, total / non-emb): 75m 75.5M / 50.3M, 135m 144M / 106M,
+# 220m 227M / 176M. 75m uses 32 layers: with head dim 64 + 3:1 GQA + 8/3 FFN the only width
+# below 576 is 384, so depth is the free knob (16L would be only 50M total). Trainer configs: llama3_{scale}_flex_* in config_registry.py (325-333).
+def _scale_flavor(
+    dim: int, n_layers: int, ffn_dim: int, n_heads: int, n_kv_heads: int, vocab_size: int
+) -> Llama3Model.Config:
+    return Llama3Model.Config(
+        dim=dim,
+        n_layers=n_layers,
+        vocab_size=vocab_size,
+        enable_weight_tying=True,
+        layer=Llama3TransformerBlock.Config(
+            feed_forward=FeedForward.Config(hidden_dim=ffn_dim),
+            attention=GQAttention.Config(
+                n_heads=n_heads,
+                n_kv_heads=n_kv_heads,
+                attn_backend="flex",
+                attn_mask_type="block_causal",
+                rope_backend="complex",
+            ),
+        ),
+        rope=RoPE.Config(
+            dim=dim // n_heads,  # head dim 64 for all three scales
+            max_seq_len=2048,
+            theta=10000,
+            backend="complex",
+            scaling="llama",
+        ),
+    )
+
+
+for _scale, (_dim, _n_layers, _ffn, _nh, _nkv) in {
+    "75m": (384, 32, 1024, 6, 2),  # 32L (not 16) to reach ~75M total; depth matches the 28-32L family
+    "135m": (576, 30, 1536, 9, 3),
+    "220m": (768, 28, 2048, 12, 4),
+    # 600m: 585M total / 510M non-emb (tied, 1x vocab). Width and heads follow MobileLLM-600M
+    # (1152, 18/6), the lineage our 135m/360m shapes (576x30, 960x32) come from. 36L keeps the
+    # width/depth ratio on the sweep's trend (12 -> 19 -> 27 -> 30 -> 32).
+    "600m": (1152, 36, 3072, 18, 6),
+}.items():
+    llama3_configs[f"llama3_{_scale}"] = _scale_flavor(_dim, _n_layers, _ffn, _nh, _nkv, 65536)
+    llama3_configs[f"llama3_{_scale}_2xvocab"] = _scale_flavor(_dim, _n_layers, _ffn, _nh, _nkv, 65536 * 2)
 
 
 def model_registry(flavor: str) -> ModelSpec:

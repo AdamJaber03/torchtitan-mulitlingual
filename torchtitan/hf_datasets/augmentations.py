@@ -178,6 +178,7 @@ import re
 import random
 from multiprocessing import Value
 from code_switching_tools.buckwalter_transliteration import arabic_to_buckwalter
+from code_switching_tools.gost_transliteration import russian_to_gost
 # from unidecode import unidecode
 
 
@@ -204,7 +205,7 @@ class WordwiseUnigramCodeSwitching:
             assert self.pattern in ["en", "ar", "ru", "hi"]
         self.tokenizer = config.get("tokenizer")
         self.shuffle = config.get("shuffle", False)
-        self.rng = np.random.default_rng(43)
+        self.rng = np.random.default_rng(12481632)
         self.dictionaries = {}
         self._load_dictionaries()
         self.fallback_to_transliteration = config.get("fallback_to_transliteration", False)
@@ -289,8 +290,8 @@ class WordwiseUnigramCodeSwitching:
                         if pattern == self.ar_pattern:
                             return arabic_to_buckwalter(word)
                         elif pattern == self.ru_pattern:
-                            return word
-                            # return unidecode(lookup_word)
+                            # GOST 7.79-2000 System B: reversible, unlike unidecode
+                            return russian_to_gost(word)
                     return word
                 
                 # Search and replace words within the current token

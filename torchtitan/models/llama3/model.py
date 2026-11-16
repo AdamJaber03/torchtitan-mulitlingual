@@ -6,6 +6,7 @@
 #
 # Copyright (c) Meta Platforms, Inc. All Rights Reserved.
 
+import math
 from dataclasses import dataclass
 
 import torch
@@ -98,6 +99,29 @@ class Llama3Model(Decoder):
         # interference); higher -> closer to full id-remap-style tying (stronger anchor, more
         # interference risk). Ignored when anchor_embedding_path is None.
         anchor_shared_dim_fraction: float = 0.5
+        # --- Frozen off-the-shelf embedding (see scripts/build_frozen_anchor_tables.py) ---
+        # Bundle directory holding tables.safetensors + group_id.json + meta.json. Normally
+        # the same path is given as anchor_embedding_path so the group structure and the
+        # table values come from one consistent bundle. Setting anchor_embedding_path to the
+        # bundle while leaving this None keeps the bundle's groups but randomly initializes
+        # the values -- the "does pretrained matter?" control arm.
+        pretrained_bundle_path: str | None = None
+        # Freeze the token embedding. Frozen params drop out of the optimizer automatically
+        # (components/optimizer.py filters on requires_grad), so nothing else needs changing.
+        # NOTE: this also means the embedding stops receiving weight decay, which is a real
+        # difference from the trainable baseline beyond the frozen values themselves.
+        freeze_tok_embeddings: bool = False
+        # Freeze the LM head. Only meaningful when NOT weight-tying: under tying the head IS
+        # the embedding, so freeze_tok_embeddings already covers it.
+        freeze_output: bool = False
+        # Learnable scalar softmax temperature on the tied anchor head. Strongly recommended
+        # whenever the tied head is frozen -- see TiedAnchorOutput for why.
+        learnable_logit_scale: bool = False
+        init_logit_scale: float = 1.0
+        # Cache the dense [vocab_size, dim] matrix once at init instead of rebuilding it every
+        # microbatch. Requires freeze_tok_embeddings.
+        cache_dense_embedding: bool = False
+        cache_embedding_dtype: str | None = None
         layer: TransformerBlock.Config
         enable_contrastive_alignment: bool = False
         contrastive_proj_dim: int = 512
@@ -154,6 +178,61 @@ class Llama3Model(Decoder):
                     "tok_embeddings module. Use FSDP-only (tensor_parallel_degree=1)."
                 )
 
+            # --- frozen / pretrained embedding guard rails ---
+            if self.freeze_tok_embeddings and training.active_forgetting_interval:
+                raise ValueError(
+                    "freeze_tok_embeddings is incompatible with "
+                    "training.active_forgetting_interval: Trainer._maybe_active_forget() "
+                    "calls reinit_embeddings() every K steps, which would overwrite the "
+                    "frozen pretrained values with a fresh random init."
+                )
+            if self.freeze_tok_embeddings and self.en1en2_shared_embeddings_init:
+                raise ValueError(
+                    "freeze_tok_embeddings is incompatible with en1en2_shared_embeddings_init: "
+                    "the latter mutates tok_embeddings.weight after init, and the anchor "
+                    "embedding has no .weight to mutate."
+                )
+            if self.freeze_output and self.enable_weight_tying:
+                raise ValueError(
+                    "freeze_output is meaningless with enable_weight_tying=True -- the head IS "
+                    "the embedding. Use freeze_tok_embeddings instead."
+                )
+            if self.learnable_logit_scale and not (
+                self.enable_weight_tying and self.anchor_embedding_path is not None
+            ):
+                raise ValueError(
+                    "learnable_logit_scale is only wired into TiedAnchorOutput, which requires "
+                    "enable_weight_tying=True together with anchor_embedding_path."
+                )
+            if self.cache_dense_embedding and not self.freeze_tok_embeddings:
+                raise ValueError(
+                    "cache_dense_embedding requires freeze_tok_embeddings=True; otherwise the "
+                    "cached matrix goes stale on the first optimizer step."
+                )
+            if self.pretrained_bundle_path is not None:
+                if self.anchor_embedding_path is None:
+                    raise ValueError(
+                        "pretrained_bundle_path requires anchor_embedding_path (normally the "
+                        "same bundle directory) so the group assignment matches the tables."
+                    )
+                if abs(self.anchor_shared_dim_fraction - 0.5) > 1e-9:
+                    raise ValueError(
+                        "pretrained_bundle_path requires anchor_shared_dim_fraction == 0.5: the "
+                        "structured embedding is concat(anchor, own) with equal halves, each of "
+                        "the source model's embedding dim."
+                    )
+                if training.dtype != "float32":
+                    raise ValueError(
+                        f"pretrained_bundle_path requires training.dtype='float32' (got "
+                        f"{training.dtype!r}); a lower-precision master weight would silently "
+                        "round the pretrained values this experiment is built on."
+                    )
+            if self.freeze_tok_embeddings and self.pretrained_bundle_path is None:
+                logger.warning(
+                    "freeze_tok_embeddings=True with no pretrained_bundle_path: freezing a "
+                    "RANDOM embedding. Intended only as the random-init control arm."
+                )
+
         def get_nparams_and_flops(
             self, model: nn.Module, seq_len: int
         ) -> tuple[int, int]:
@@ -175,15 +254,32 @@ class Llama3Model(Decoder):
                 dim=config.dim,
                 anchor_map_path=config.anchor_embedding_path,
                 shared_dim_fraction=config.anchor_shared_dim_fraction,
+                pretrained_bundle_path=config.pretrained_bundle_path,
+                freeze=config.freeze_tok_embeddings,
+                cache_dense_matrix=config.cache_dense_embedding,
+                cache_dtype=config.cache_embedding_dtype,
             ).build()
             if self.enable_weight_tying:
                 # No .weight to alias (HybridAnchorEmbedding has none) -- the LM head instead
                 # recomputes from the SAME anchor_table/residual_table params every forward.
                 # Real gradient-level tying, never needs re-establishing (see init_weights/
                 # reinit_embeddings below: nothing drifts, so there's nothing to re-tie).
-                self.output = TiedAnchorOutput(self.tok_embeddings)
-        elif self.enable_weight_tying:
-            self.tok_embeddings.weight = self.output.weight
+                self.output = TiedAnchorOutput(
+                    self.tok_embeddings,
+                    learnable_logit_scale=config.learnable_logit_scale,
+                    init_logit_scale=config.init_logit_scale,
+                )
+        else:
+            if self.enable_weight_tying:
+                self.tok_embeddings.weight = self.output.weight
+            # Set here rather than in init_weights: parallelize_fn runs first, and
+            # fully_shard() reads requires_grad when it wraps the module. Under weight tying
+            # tok_embeddings.weight IS output.weight, so freezing one freezes both -- which is
+            # why freeze_output is rejected in that case.
+            if config.freeze_tok_embeddings:
+                self.tok_embeddings.weight.requires_grad_(False)
+            if config.freeze_output and not self.enable_weight_tying:
+                self.output.weight.requires_grad_(False)
 
     def init_weights(
         self,
@@ -209,6 +305,18 @@ class Llama3Model(Decoder):
         if self.en1en2_shared_embeddings_init:
             self._copy_first_half_to_second_half()
 
+        # Re-assert the freezes last: to_empty() and the model converters both rebuild
+        # parameter storage between __init__ and here. Idempotent.
+        if not self.has_anchor_embedding:
+            if self.config.freeze_tok_embeddings:
+                self.tok_embeddings.weight.requires_grad_(False)
+            if self.config.freeze_output and not self.enable_weight_tying:
+                self.output.weight.requires_grad_(False)
+
+        n_train = sum(p.numel() for p in self.parameters() if p.requires_grad)
+        n_frozen = sum(p.numel() for p in self.parameters() if not p.requires_grad)
+        logger.info(f"Llama3Model params: {n_train:,} trainable, {n_frozen:,} frozen")
+
     def _copy_first_half_to_second_half(self):
         # Under FSDP2, output.weight/tok_embeddings.weight are sharded DTensors: a plain
         # weight[half:] = weight[:half] slice-assign does not perform a real cross-shard
@@ -224,6 +332,12 @@ class Llama3Model(Decoder):
                     w[half:] = w[:half]
 
     def reinit_embeddings(self):
+        if self.config.freeze_tok_embeddings:
+            raise RuntimeError(
+                "reinit_embeddings() called with freeze_tok_embeddings=True -- this would "
+                "destroy the frozen pretrained embedding. Active forgetting and frozen "
+                "embeddings are mutually exclusive (also rejected in update_from_config)."
+            )
         # Re-establish tying before reinitializing so the shared input/output weight ends up with the
         # output's (smaller, truncated-normal) distribution, exactly as at initial init. Used by
         # active forgetting (periodic embedding reset) as well as initial init_weights.
@@ -252,6 +366,11 @@ class Llama3Model(Decoder):
 
     def _init_output(self):
         if self.has_anchor_embedding and self.enable_weight_tying:
-            return  # TiedAnchorOutput has no independent weight; nothing to reinit.
+            # TiedAnchorOutput has no independent weight, but it may own the scalar logit
+            # scale -- and since we return early here, Decoder._init_output() never runs, so
+            # this is the only place that initializes it.
+            if getattr(self.output, "log_logit_scale", None) is not None:
+                self.output.log_logit_scale.fill_(math.log(self.config.init_logit_scale))
+            return
         super()._init_output()
 

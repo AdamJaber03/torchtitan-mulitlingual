@@ -72,7 +72,11 @@ for group_idx in range(len(rate_list)**2):
             "validation_split": None,
             "test_split": "test",
             # "doc_to_text": "Question: {{question}}\nAnswer:",
-            "doc_to_text": "{{question}} ",
+            # No trailing space: TaskConfig.target_delimiter already defaults to " ", and
+            # _encode_pair moves any trailing context space into the continuation. A space here
+            # made every choice score as "  Boval", i.e. an extra bare-space token whose logprob
+            # acc_norm then divided by len(choice) — biasing it toward longer answers.
+            "doc_to_text": "{{question}}",
             "doc_to_target": "answer_index",
             "doc_to_choice": "{{choices}}",
             "metric_list": [

@@ -92,6 +92,11 @@ class Llama3StateDictAdapter(StateDictAdapter):
         anchor_w = state_dict.pop("tok_embeddings.anchor_table.weight", None)
         residual_w = state_dict.pop("tok_embeddings.residual_table.weight", None)
         anchor_group_id = state_dict.pop("tok_embeddings.anchor_group_id", None)
+        # TiedAnchorOutput's optional scalar softmax temperature. HF has no equivalent field,
+        # so fold exp(log_scale) into the exported lm_head weight below -- otherwise inference
+        # through transformers would silently run at a different temperature than training.
+        # Must be popped either way: the per-key loop ends in an unguarded `to_hf_map[key]`.
+        logit_scale = state_dict.pop("output.log_logit_scale", None)
         if anchor_w is not None or residual_w is not None:
             # One or both sub-tables may be absent at the tying extremes: shared_dim_fraction==1.0
             # drops the residual table (full tying), ==0.0 drops the anchor table (no tying).
@@ -112,7 +117,10 @@ class Llama3StateDictAdapter(StateDictAdapter):
             state_dict.pop("output.tok_embeddings.residual_table.weight", None)
             state_dict.pop("output.tok_embeddings.anchor_group_id", None)
             if self.model_config.enable_weight_tying:
-                hf_state_dict["lm_head.weight"] = full_emb.clone()
+                head = full_emb.clone()
+                if logit_scale is not None:
+                    head = head * logit_scale.float().exp().to(head.dtype)
+                hf_state_dict["lm_head.weight"] = head
 
         for key, value in state_dict.items():
             if "contrastive_proj" in key:
