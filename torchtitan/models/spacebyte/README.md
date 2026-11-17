@@ -153,10 +153,15 @@ So one row of **9472 bytes** holds the text of one 2048-token row (9519 bytes),
 and holds 1565 ± 83 words; **1728** word slots leaves 0.11% of words unlifted (2.4% of rows run over)
 with 9.5% of slots unused.
 
-"Comparable" is defined as **equal training compute per byte of corpus**, measured
-as wall-clock throughput of a full train step (not FLOPs: byte-level blocks are
-less GPU-efficient per FLOP than the wide blocks). With equal `global_batch_size`
-and steps, both runs then see the same text and take the same time.
+For the **fair comparison, use the FLOP-matched `spacebyte_360m_paper_flex_en`**
+(next section): it follows the paper's definition, equal training FLOPs. Speed is
+not the criterion; the byte model runs in an environment tuned for the standard
+transformer and can be optimized later.
+
+`spacebyte_360m` below was instead sized to equal *wall-clock* per byte of corpus.
+Its run sees exactly the baseline's text (same `global_batch_size` and steps) at
+0.94× the baseline's FLOPs per byte, so it is matched on data, not on FLOPs; at
+equal training FLOPs it would run 2450 steps.
 
 `scripts/bench_spacebyte.py`, one RTX PRO 6000, bf16, per-block compile:
 
