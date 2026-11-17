@@ -118,17 +118,22 @@ def _en_run(
 
 
 def spacebyte_360m_flex_en() -> Trainer.Config:
-    """Bytes -> words -> bytes, compute-matched to smollm2_360m (see README.md).
+    """Bytes -> words -> bytes: the smollm2_360m backbone on words + 3+3 byte blocks.
+
+    Equal training FLOPs to the baseline by the paper's accounting
+    (scripts/spacebyte_paper_flops.py): 203M vs 217M inference FLOPs per byte, so the
+    baseline's budget buys 2300 x 217/203 = 2450 steps of the same batch (6.5% more text).
 
     The logged loss is nats per BYTE. To compare with the BPE baseline's nats per
     token: loss_token / 4.648 (or bits-per-byte = loss_byte / ln 2).
     """
     return _en_run(
-        folder="spacebyte_360m_flex_359_en_bytes_words_2.3k",
+        folder="spacebyte_360m_flex_359_en_bytes_words_2.45k",
         seq_len=BYTE_SEQ_LEN,
         local_batch_size=24,
         eos_token_id=_BYTE_EOS,
         source_extra=_NO_CONTRASTIVE_MASKS,
+        steps=2450,
         hf_assets_path="./tests/assets/tokenizer",  # unused by ByteTokenizer
         tokenizer=ByteTokenizer.Config(vocab_size=256, eos_id=_BYTE_EOS),
         model_spec=model_registry("spacebyte_360m"),

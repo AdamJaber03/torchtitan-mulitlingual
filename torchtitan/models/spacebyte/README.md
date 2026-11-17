@@ -12,11 +12,11 @@ directly comparable to `smollm2_360m`.
 ## Run
 
 ```bash
-# matched pair: same English FineWeb-Edu text per step, same schedule
-MODULE=spacebyte CONFIG=spacebyte_360m_flex_en            NGPU=8 ./run_train.sh
-MODULE=spacebyte CONFIG=smollm2_360m_flex_en_bpe_baseline NGPU=8 ./run_train.sh
-# paper-style: paper's shape, equal training FLOPs by the paper's accounting
-MODULE=spacebyte CONFIG=spacebyte_360m_paper_flex_en       NGPU=8 ./run_train.sh
+# all equal training FLOPs by the paper's accounting, same data stream and batch;
+# the byte models run more steps because they cost fewer FLOPs per byte
+MODULE=spacebyte CONFIG=smollm2_360m_flex_en_bpe_baseline NGPU=8 ./run_train.sh  # 2300 steps
+MODULE=spacebyte CONFIG=spacebyte_360m_flex_en            NGPU=8 ./run_train.sh  # 2450 steps
+MODULE=spacebyte CONFIG=spacebyte_360m_paper_flex_en       NGPU=8 ./run_train.sh  # 2365 steps, paper's shape
 
 # smoke tests (tiny 2- and 3-level models, 10 steps)
 MODULE=spacebyte CONFIG=spacebyte_debugmodel        NGPU=2 ./run_train.sh
@@ -159,9 +159,9 @@ not the criterion; the byte model runs in an environment tuned for the standard
 transformer and can be optimized later.
 
 `spacebyte_360m` below was instead sized to equal *wall-clock* per byte of corpus.
-Its run sees exactly the baseline's text (same `global_batch_size` and steps) at
-0.94× the baseline's FLOPs per byte, so it is matched on data, not on FLOPs; at
-equal training FLOPs it would run 2450 steps.
+It costs 0.94× the baseline's FLOPs per byte, so its config
+`spacebyte_360m_flex_en` (exp 359) runs 2450 steps to get the same training-FLOP
+budget (6.5% more text than the baseline).
 
 `scripts/bench_spacebyte.py`, one RTX PRO 6000, bf16, per-block compile:
 
