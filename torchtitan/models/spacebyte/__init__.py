@@ -117,6 +117,15 @@ spacebyte_configs = {
     "spacebyte_360m_deepbytes": bytes_words(
         byte_dim=576, byte_layers=(5, 5), word_dim=960, word_layers=24
     ),
+    # The paper's shape rules (Sec. 4 / Table 3): as many word blocks as byte blocks
+    # (14 = 7 + 7), byte width = word width / 2, byte attention window = byte width.
+    # 960 has no valid half/two-thirds/three-quarter width with 64-dim heads and 3:1
+    # GQA, so the word width is 1152; depth 14 makes its inference FLOPs per byte by
+    # the paper's accounting 0.97x smollm2_360m (scripts/spacebyte_paper_flops.py).
+    # 248M params. Trained on an equal training-FLOP budget, not equal wall-clock.
+    "spacebyte_360m_paper": bytes_words(
+        byte_dim=576, byte_layers=(7, 7), word_dim=1152, word_layers=14, byte_window=576
+    ),
     # Tiny 2-level model for smoke tests.
     "debugmodel": _model(
         level(128, 1, 1, attn_window=64),

@@ -15,6 +15,8 @@ directly comparable to `smollm2_360m`.
 # matched pair: same English FineWeb-Edu text per step, same schedule
 MODULE=spacebyte CONFIG=spacebyte_360m_flex_en            NGPU=8 ./run_train.sh
 MODULE=spacebyte CONFIG=smollm2_360m_flex_en_bpe_baseline NGPU=8 ./run_train.sh
+# paper-style: paper's shape, equal training FLOPs by the paper's accounting
+MODULE=spacebyte CONFIG=spacebyte_360m_paper_flex_en       NGPU=8 ./run_train.sh
 
 # smoke tests (tiny 2- and 3-level models, 10 steps)
 MODULE=spacebyte CONFIG=spacebyte_debugmodel        NGPU=2 ./run_train.sh
@@ -197,6 +199,48 @@ BPE tokens, with the 135m-sized block as byte encoder/decoder. Which split of
 compute between bytes and words gives the best loss is not something the paper's
 grid settles (it only tried equal depths); `spacebyte_360m_deepbytes` is there to
 test the other direction.
+
+## Matching the paper's way: `spacebyte_360m_paper`
+
+The pair above is matched on **wall-clock per byte**. The paper matches differently:
+every model gets the same **training-FLOP budget**, FLOPs counted analytically
+(App. A.1): `FLOPs/token = 2 m + 2 L (2 W D)` (m = non-embedding params including
+the de-embedding, W = attention span), divided by bytes per token; a level above
+the bytes is scaled by its slots per byte; training = 3 × inference. A model that is
+cheaper per byte then trains on more bytes. It also fixes the shape: as many word
+blocks as byte blocks, split evenly before/after, byte width ½ (or ⅔, ¾) of the word
+width, byte attention window = byte width.
+
+`scripts/spacebyte_paper_flops.py`:
+
+| model | inference FLOPs/byte | vs baseline | m | steps at equal training FLOPs |
+|---|---|---|---|---|
+| smollm2_360m (BPE) | 217M | 1.000 | 377M | 2300 |
+| `spacebyte_360m` | 203M | 0.939 | 336M | 2450 |
+| `spacebyte_360m_deepbytes` | 198M | 0.914 | 271M | 2516 |
+| `spacebyte_360m_paper` | 211M | 0.972 | 248M | 2365 |
+
+`spacebyte_360m_paper` = 14 word blocks @1152 + (7+7) byte blocks @576, byte
+window 576. 960 has no ½ / ⅔ / ¾ width that is valid with 64-dim heads and 3:1 GQA,
+hence 1152. Its config `spacebyte_360m_paper_flex_en` (exp 361) runs 2365 steps of
+the same batch, i.e. the baseline's training-FLOP budget and 2.8% more text.
+Wall-clock is not matched (see the benchmark below).
+
+Same single-GPU benchmark (one RTX PRO 6000, 24 rows, `logs/bench_spacebyte_paper_rows24.json`):
+
+| model | kB/s | vs baseline | peak GB |
+|---|---|---|---|
+| smollm2_360m (BPE) | 333 | 1.00× | 85.4 |
+| `spacebyte_360m` | 329 | 0.99× | 66.3 |
+| `spacebyte_360m_paper` | 276 | 0.83× | 78.1 |
+
+So at equal training FLOPs the paper-shaped run takes about 1.24× the baseline's
+wall-clock (2365 / 2300 / 0.83): byte-level blocks do less useful work per GPU-second
+than the wide word blocks, which FLOP accounting does not see. On L40S use
+`local_batch_size` 8 for it (3.2 GB/row before sharding; 12 rows would be ~95% of 44 GB).
+
+The paper compares Pareto frontiers over a grid of widths and depths; this is one
+point of that grid.
 
 ## Not done yet
 

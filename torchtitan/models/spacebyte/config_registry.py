@@ -68,12 +68,13 @@ def _en_run(
     local_batch_size: int,
     eos_token_id: int,
     source_extra: dict | None = None,
+    steps: int = _EN_STEPS,
     **overrides,
 ) -> Trainer.Config:
     """English-only FineWeb-Edu run with the 360M recipe (smollm2_360m_flex_en_halfdata
     minus the fictive-entity injections, whose rates are calibrated in BPE tokens)."""
     return Trainer.Config(
-        dataloader=_en_loader(_EN_STEPS, eos_token_id, **(source_extra or {})),
+        dataloader=_en_loader(steps, eos_token_id, **(source_extra or {})),
         activation_checkpoint=ActivationCheckpointConfig(mode="none"),
         optimizer=OptimizersContainer.Config(lr=5e-4, weight_decay=0.1),
         lr_scheduler=LRSchedulersContainer.Config(
@@ -86,7 +87,7 @@ def _en_run(
             local_batch_size=local_batch_size,
             global_batch_size=768,
             seq_len=seq_len,
-            steps=_EN_STEPS,
+            steps=steps,
             max_norm=1.0,
         ),
         compile=CompileConfig(enable=True),
@@ -131,6 +132,27 @@ def spacebyte_360m_flex_en() -> Trainer.Config:
         hf_assets_path="./tests/assets/tokenizer",  # unused by ByteTokenizer
         tokenizer=ByteTokenizer.Config(vocab_size=256, eos_id=_BYTE_EOS),
         model_spec=model_registry("spacebyte_360m"),
+    )
+
+
+def spacebyte_360m_paper_flex_en() -> Trainer.Config:
+    """Matched to the baseline the way the paper matches models: equal TRAINING FLOPs.
+
+    Flavor spacebyte_360m_paper follows the paper's shape rules. By the paper's FLOP
+    accounting (scripts/spacebyte_paper_flops.py) it costs 211M inference FLOPs per byte
+    vs 217M for smollm2_360m, so the same training-FLOP budget buys 2300 x 217/211 = 2365
+    steps of the same batch: 2.8% more text than the baseline. Wall-clock is not matched.
+    """
+    return _en_run(
+        folder="spacebyte_360m_paper_flex_361_en_bytes_words_2.4k",
+        seq_len=BYTE_SEQ_LEN,
+        local_batch_size=24,
+        eos_token_id=_BYTE_EOS,
+        source_extra=_NO_CONTRASTIVE_MASKS,
+        steps=2365,
+        hf_assets_path="./tests/assets/tokenizer",  # unused by ByteTokenizer
+        tokenizer=ByteTokenizer.Config(vocab_size=256, eos_id=_BYTE_EOS),
+        model_spec=model_registry("spacebyte_360m_paper"),
     )
 
 
